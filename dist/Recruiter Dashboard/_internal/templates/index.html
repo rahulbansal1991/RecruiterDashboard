@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recruiter Weekly Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────── -->
+<header class="app-header">
+  <div class="logo">
+    <i class="fas fa-chart-line"></i>
+    <span>Recruiter Dashboard</span>
+  </div>
+  <div class="header-spacer"></div>
+  <span class="week-badge" id="header-week-badge">Loading…</span>
+  <button class="btn btn-primary" onclick="openAddModal()">
+    <i class="fas fa-plus"></i> Add Entry
+  </button>
+  <button class="btn btn-outline" style="color:#fff;border-color:rgba(255,255,255,.3)" onclick="openAddRecruiterModal()">
+    <i class="fas fa-user-plus"></i> Add Recruiter
+  </button>
+</header>
+
+<!-- ── Week Bar ───────────────────────────────────────────────── -->
+<div style="background:var(--bg-card);border-bottom:1px solid var(--border);position:sticky;top:60px;z-index:90;">
+  <div class="app-container">
+    <div class="week-bar">
+      <label style="font-size:12px;font-weight:600;color:var(--text-secondary)">VIEWING WEEK</label>
+      <select id="week-select" onchange="onWeekChange()">
+        <option>Loading…</option>
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="goToCurrentWeek()">
+        <i class="fas fa-calendar-day"></i> Today
+      </button>
+      <div class="bar-spacer"></div>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV()">
+        <i class="fas fa-file-csv"></i> CSV
+      </button>
+      <button class="btn btn-outline btn-sm" onclick="exportExcel()">
+        <i class="fas fa-file-excel"></i> Excel
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Main ───────────────────────────────────────────────────── -->
+<div class="app-container">
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon blue"><i class="fas fa-users"></i></div>
+      <div class="kpi-value" id="kpi-recruiters">—</div>
+      <div class="kpi-label">Total Recruiters</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon purple"><i class="fas fa-bullseye"></i></div>
+      <div class="kpi-value" id="kpi-target">—</div>
+      <div class="kpi-label">Weekly Target</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon green"><i class="fas fa-check-circle"></i></div>
+      <div class="kpi-value" id="kpi-achieved">—</div>
+      <div class="kpi-label">Total Achieved</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon red"><i class="fas fa-hourglass-half"></i></div>
+      <div class="kpi-value" id="kpi-pending">—</div>
+      <div class="kpi-label">Total Pending</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon amber"><i class="fas fa-trophy"></i></div>
+      <div class="kpi-value" id="kpi-best" style="font-size:18px">—</div>
+      <div class="kpi-label">Best Performer</div>
+      <div class="kpi-sub" id="kpi-best-pct"></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon indigo"><i class="fas fa-chart-pie"></i></div>
+      <div class="kpi-value" id="kpi-avg">—</div>
+      <div class="kpi-label">Avg Achievement</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <!-- Bar Chart -->
+    <div class="chart-card">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="fas fa-chart-bar"></i> Target vs Achieved
+        </div>
+      </div>
+      <div style="position:relative;height:280px;">
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Pie + Progress -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="chart-card" style="flex:1">
+        <div class="section-header">
+          <div class="section-title">
+            <i class="fas fa-chart-pie"></i> Overall Split
+          </div>
+        </div>
+        <div style="position:relative;height:180px;">
+          <canvas id="pieChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card" style="flex:1">
+        <div class="section-header">
+          <div class="section-title">
+            <i class="fas fa-tasks"></i> Individual Progress
+          </div>
+        </div>
+        <div class="progress-list" id="progress-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-card">
+    <div class="section-header">
+      <div class="section-title">
+        <i class="fas fa-table"></i> Recruiter Summary
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span style="font-size:12px;color:var(--text-light)">
+          <span style="color:var(--green)">●</span> ≥100%
+          <span style="color:var(--yellow);margin-left:8px">●</span> ≥75%
+          <span style="color:var(--red);margin-left:8px">●</span> &lt;75%
+        </span>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="sortable" onclick="sortTable('recruiter_name')">
+              Recruiter <span class="sort-icon"><i class="fas fa-sort"></i></span>
+            </th>
+            <th>Week</th>
+            <th class="sortable" onclick="sortTable('weekly_target')">
+              Target <span class="sort-icon"><i class="fas fa-sort"></i></span>
+            </th>
+            <th class="sortable" onclick="sortTable('achieved')">
+              Achieved <span class="sort-icon"><i class="fas fa-sort"></i></span>
+            </th>
+            <th class="sortable" onclick="sortTable('pending')">
+              Pending <span class="sort-icon"><i class="fas fa-sort"></i></span>
+            </th>
+            <th class="sortable" onclick="sortTable('female_profiles_shared')">
+              Female Profiles <span class="sort-icon"><i class="fas fa-sort"></i></span>
+            </th>
+            <th class="sortable" onclick="sortTable('achievement_pct')">
+              Achievement % <span class="sort-icon"><i class="fas fa-sort"></i></span>
+            </th>
+            <th>Progress</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="perf-tbody">
+          <tr>
+            <td colspan="9" style="text-align:center;padding:40px;color:var(--text-light)">
+              <i class="fas fa-spinner fa-spin"></i> Loading…
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /app-container -->
+
+<!-- ── Performance Entry Modal ────────────────────────────────── -->
+<div id="perf-modal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Add Entry</div>
+      <button class="modal-close" onclick="closeModal('perf-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <form id="perf-form" onsubmit="submitPerformanceForm(event)">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Recruiter <span class="required">*</span></label>
+          <select id="f-recruiter" class="form-control" required>
+            <option value="">— Select Recruiter —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Week <span class="required">*</span></label>
+          <select id="f-week" class="form-control"></select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label class="form-label">Weekly Target <span class="required">*</span></label>
+            <input id="f-target" type="number" min="1" class="form-control" placeholder="e.g. 40"
+                   required oninput="updatePreview()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Achieved</label>
+            <input id="f-achieved" type="number" min="0" value="0" class="form-control"
+                   placeholder="e.g. 35" oninput="updatePreview()" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Female Profiles Shared</label>
+          <input id="f-female-profiles" type="number" min="0" value="0" class="form-control"
+                 placeholder="e.g. 10" />
+        </div>
+        <!-- Live Preview -->
+        <div class="preview-box">
+          <div class="preview-row">
+            <span class="preview-label"><i class="fas fa-hourglass-half"></i> Pending</span>
+            <span class="preview-value" id="prev-pending">—</span>
+          </div>
+          <div class="preview-row">
+            <span class="preview-label"><i class="fas fa-percent"></i> Achievement</span>
+            <span class="preview-value" id="prev-pct">—</span>
+          </div>
+          <div class="progress-bar-bg" style="margin-top:4px">
+            <div id="prev-bar" class="progress-bar-fill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('perf-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="modal-submit">
+          <i class="fas fa-save"></i> Save Entry
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Manage Recruiters Modal ─────────────────────────────────── -->
+<div id="recruiter-modal" class="modal-overlay hidden">
+  <div class="modal-card" style="max-width:500px">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-users" style="color:var(--accent);margin-right:6px"></i>Manage Recruiters</div>
+      <button class="modal-close" onclick="closeModal('recruiter-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <div class="form-label" style="margin-bottom:8px">Existing Recruiters</div>
+        <div id="recruiter-list-items" class="recruiter-list">
+          <p style="color:var(--text-light);font-size:13px;text-align:center;padding:12px 0">No recruiters yet.</p>
+        </div>
+      </div>
+      <form onsubmit="submitRecruiterForm(event)" style="border-top:1px solid var(--border);padding-top:16px">
+        <div class="form-group">
+          <label class="form-label">Add New Recruiter</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="f-recruiter-name" type="text" class="form-control"
+                   placeholder="e.g. Rahul" required />
+            <button type="submit" class="btn btn-primary" style="white-space:nowrap">
+              <i class="fas fa-user-plus"></i> Add
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" onclick="closeModal('recruiter-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Delete Confirm Modal ───────────────────────────────────── -->
+<div id="delete-modal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--red)">
+        <i class="fas fa-exclamation-triangle"></i> Confirm Delete
+      </div>
+      <button class="modal-close" onclick="closeModal('delete-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary)">
+        Delete performance entry for <strong id="delete-name"></strong>?
+        This cannot be undone.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('delete-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDeleteEntry()">
+        <i class="fas fa-trash"></i> Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast Container ────────────────────────────────────────── -->
+<div id="toast-container"></div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+name: Build Windows Exe
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # lets you trigger manually from GitHub UI
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install flask openpyxl pyinstaller
+
+      - name: Build exe
+        shell: pwsh
+        run: |
+          pyinstaller `
+            --name "Recruiter Dashboard" `
+            --onefile `
+            --windowed `
+            --noconfirm `
+            "--add-data=templates;templates" `
+            "--add-data=static;static" `
+            --hidden-import openpyxl `
+            --hidden-import openpyxl.styles `
+            --hidden-import openpyxl.styles.fonts `
+            --hidden-import openpyxl.styles.fills `
+            --hidden-import openpyxl.styles.alignment `
+            --hidden-import werkzeug.serving `
+            --hidden-import werkzeug.routing `
+            app.py
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: RecruiterDashboard-Windows
+          path: "dist/Recruiter Dashboard.exe"
+          retention-days: 30

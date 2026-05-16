@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c \"import flask; print\\('Flask version:', flask.__version__\\)\")",
+      "Bash(python3 -c \"import openpyxl; print\\('openpyxl OK'\\)\")",
+      "Bash(pip3 install *)",
+      "Bash(python3 app.py --seed)",
+      "Bash(curl -sv http://localhost:5000/api/week/current)",
+      "Bash(python3 app.py)",
+      "Bash(curl -s -X POST http://localhost:5001/api/recruiters -H 'Content-Type: application/json' -d '{\"name\":\"TestUser\"}')",
+      "Bash(python3 -m json.tool)",
+      "Bash(curl -s \"http://localhost:5001/api/export/csv?iso_year=2026&iso_week=20\")",
+      "Bash(curl -s -X POST http://localhost:5001/api/recruiters -H 'Content-Type: application/json' -d '{\"name\":\"Rahul\"}')",
+      "Bash(pkill -f \"python3 app.py\")",
+      "Bash(curl -s http://localhost:5001/api/recruiters)",
+      "Bash(xargs kill -9)",
+      "Bash(curl -s \"http://localhost:5001/api/performance?iso_year=2026&iso_week=20\")",
+      "Bash(python3 -c \"import sys,json; rows=json.load\\(sys.stdin\\); [print\\(r['recruiter_name'], '| female_profiles_shared:', r.get\\('female_profiles_shared'\\)\\) for r in rows]\")"
+    ]
+  }
+}
